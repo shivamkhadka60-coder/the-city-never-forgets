@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The City Never Forgets — 3D Prototype</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101a;color:#eef5ff;font-family:system-ui,Segoe UI,sans-serif}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#top{position:fixed;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.panel{background:linear-gradient(135deg,#07121ddd,#102235d9);border:1px solid #6a8ca65c;border-radius:12px;padding:11px 14px;box-shadow:0 8px 30px #0006;backdrop-filter:blur(9px)}
+.brand{font-weight:850;letter-spacing:2px;font-size:clamp(15px,2vw,23px)}
+.small{font-size:10px;letter-spacing:2px;color:#80d9d1;margin-top:3px}
+#mission{font-size:13px;margin-top:6px;color:#e8f1f8}
+#status{font-size:11px;color:#a8bdcf;text-align:right}
+#mapPanel{position:fixed;top:126px;left:16px;width:184px;padding:9px;background:#07121ddd;border:1px solid #6a8ca688;border-radius:13px;box-shadow:0 8px 30px #0007;backdrop-filter:blur(9px);z-index:2;pointer-events:none}
+#mapHead{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:1.5px;color:#80d9d1;font-weight:800;margin:0 2px 7px}
+#mapCanvas{display:block;width:184px;height:148px;border-radius:8px;background:#14232c}
+#mapLegend{display:flex;justify-content:space-between;gap:6px;margin:7px 2px 0;font-size:9px;color:#b9c9d8}
+.mapDot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:#65e1d1}.missionDot{background:#ffc45c}
+@media(max-width:700px){#mapPanel{top:125px;left:10px;width:144px;padding:7px}#mapCanvas{width:144px;height:116px}#mapLegend{font-size:8px}}
+#bottom{position:fixed;bottom:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
+#story{max-width:min(520px,70vw);font-size:13px;line-height:1.5}
+#story b{display:block;color:#7edbd1;letter-spacing:1.5px;font-size:10px;margin-bottom:4px}
+#controls{font-size:11px;color:#b9c9d8;text-align:right}
+kbd{background:#1c3449;border:1px solid #55718a;border-radius:4px;padding:2px 5px;color:white}
+#hint{position:fixed;left:50%;bottom:105px;transform:translateX(-50%);background:#07121ddd;border:1px solid #71d8c7;border-radius:30px;padding:8px 14px;font-size:12px;display:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#24435b99,#030810ed 70%);z-index:5}
+#card{width:min(480px,calc(100vw - 36px));padding:28px;border:1px solid #80c5c055;border-radius:18px;background:#07121deF;box-shadow:0 20px 80px #000b;text-align:center}
+#card h1{font-size:clamp(23px,5vw,38px);letter-spacing:2px;margin:0 0 7px}
+#card p{color:#afc1d1;line-height:1.6;font-size:13px}
+button{background:#1b918b;color:white;border:0;border-radius:9px;padding:12px 20px;font-weight:750;font-size:14px;cursor:pointer}
+button:hover{background:#28aaa1}
+#mobile{position:fixed;bottom:105px;left:12px;display:none;gap:6px}
+#mobile button{width:47px;height:45px;padding:0;background:#10283ccc;border:1px solid #8db6c566;touch-action:none}
+@media(max-width:700px){#mobile{display:flex}#controls{display:none}#story{max-width:75vw}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top">
+ <div class="panel"><div class="brand">THE CITY NEVER FORGETS</div><div class="small">A VALORA CITY STORY · 3D PROTOTYPE</div><div id="mission">MISSION 01 · Find the old family garage</div></div>
+ <div class="panel" id="status">VALORA CITY<br>11:47 PM · LIGHT RAIN</div>
+</div>
+<div id="mapPanel">
+ <div id="mapHead"><span>VALORA CITY · MAP</span><span>⌖</span></div>
+ <canvas id="mapCanvas" width="368" height="296" aria-label="Mini map showing player and mission location"></canvas>
+ <div id="mapLegend"><span><i class="mapDot"></i>YOU</span><span><i class="mapDot missionDot"></i>MISSION</span></div>
+</div>
+<div id="bottom">
+ <div class="panel" id="story"><b id="speaker">ADRIAN COLE</b><span id="line">The city looks the same… but somehow, everything feels different.</span></div>
+ <div class="panel" id="controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move<br><kbd>Mouse</kbd> look · <kbd>E</kbd> interact · <kbd>F</kbd> enter/exit car · <kbd>Shift</kbd> boost · <kbd>I</kbd> inventory</div>
+</div>
+<div id="inventory" style="position:fixed;right:16px;top:112px;width:190px;background:#07121ddd;border:1px solid #6a8ca65c;border-radius:12px;padding:12px;backdrop-filter:blur(9px);font-size:12px;display:none">
+ <b style="color:#80d9d1;letter-spacing:1.5px">INVENTORY</b>
+ <div style="margin-top:9px;line-height:2">📱 Phone <span style="color:#8da6b9">[1]</span><br>🔑 Garage keys <span style="color:#8da6b9">[2]</span><br>📁 Evidence folder <span style="color:#8da6b9">[3]</span><br>📷 Camera <span style="color:#8da6b9">[4]</span></div>
+ <div style="color:#8da6b9;margin-top:5px">Story equipment</div>
+</div>
+<div id="hint">Press E to interact · F to enter vehicle</div>
+<div id="mobile">
+ <div style="display:grid;grid-template-columns:repeat(3,47px);gap:5px">
+  <span></span><button data-key="w">▲</button><span></span>
+  <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+ </div>
+</div>
+<div id="start"><div id="card"><div class="small">WELCOME TO WESTLAND</div><h1>THE CITY NEVER FORGETS</h1><p>Explore a first 3D slice of Valora City as Adrian Cole. Find the letter, reach the family garage and uncover the first clue about your father's disappearance.</p><button id="begin">ENTER VALORA CITY</button><p style="font-size:11px">Prototype build · Desktop recommended · Internet required to load the 3D engine</p></div></div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const host=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91a9b7); scene.fog=new THREE.FogExp2(0x91a9b7,.0105);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbdd9ee,0x293342,2.0));
+const sun=new THREE.DirectionalLight(0xffd6a0,3.2);sun.position.set(-70,110,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x80b7e8,.65);fill.position.set(70,30,-80);scene.add(fill);
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const groundMat=mat(0x52645d),roadMat=mat(0x202a33,.92),sideMat=mat(0x77827e),glass= new THREE.MeshStandardMaterial({color:0x45677b,roughness:.22,metalness:.55}),concrete=mat(0x68747a),dark=mat(0x18232b),gold=mat(0xe8b85e,.45,.35);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(420,420),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// city grid roads
+for(let z=-160;z<=160;z+=55){box(420,.12,15,roadMat,0,.04,z);box(420,.13,1.1,mat(0xd5c9a0),0,.12,z);}
+for(let x=-160;x<=160;x+=55){box(15,.12,420,roadMat,x,.05,0);box(1.1,.13,420,mat(0xd5c9a0),x,.12,0);}
+for(let z=-160;z<=160;z+=55)for(let x=-160;x<=160;x+=55){box(420,.2,2.5,sideMat,0,.02,z+9);box(2.5,.2,420,sideMat,x+9,.02,0)}
+// Buildings with varied facades and window bands
+const buildingMats=[mat(0x647783),mat(0x8b8b83),mat(0x536b7c),mat(0x9a8e7e),mat(0x435a69),mat(0x747c7a)];
+function building(x,z,w,d,h,i){
+ const base=box(w,h,d,buildingMats[i%buildingMats.length],x,h/2,z);
+ const roof=box(w+1,1,d+1,mat(0x26343b),x,h+.5,z);
+ const rows=Math.max(2,Math.floor(h/4));
+ for(let r=1;r<rows;r++){
+  const y=r*4;
+  for(let xx=-w/2+2;xx<w/2-1;xx+=4){
+   const win=box(1.5,1.8,.12,glass,x+xx,y,z+d/2+.07);win.castShadow=false;
+   const win2=box(1.5,1.8,.12,glass,x+xx,y,z-d/2-.07);win2.castShadow=false;
+  }
+  for(let zz=-d/2+2;zz<d/2-1;zz+=4){
+   const win=box(.12,1.8,1.5,glass,x+w/2+.07,y,z+zz);win.castShadow=false;
+   const win2=box(.12,1.8,1.5,glass,x-w/2-.07,y,z+zz);win2.castShadow=false;
+  }
+ }
+ return base;
+}
+let seed=12;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let z=-140;z<=140;z+=55)for(let x=-140;x<=140;x+=55){
+ if(Math.abs(x)<35&&Math.abs(z)<35)continue;
+ const w=18+rand()*19,d=17+rand()*18,h=13+rand()*65;
+ building(x+(rand()-.5)*10,z+(rand()-.5)*10,w,d,h,Math.floor(rand()*buildingMats.length));
+}
+// street lamps
+const lampMat=mat(0xe8d3a1,.3);
+for(let z=-130;z<=130;z+=28)for(let x of [-9,9]){
+ const pole= new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,7,8),dark);pole.position.set(x,3.5,z);pole.castShadow=true;scene.add(pole);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.45,12,8),new THREE.MeshBasicMaterial({color:0xffdca0}));bulb.position.set(x,7,z);scene.add(bulb);
+ const light=new THREE.PointLight(0xffc77a,18,19,2);light.position.set(x,6.7,z);scene.add(light);
+}
+// palm trees
+function palm(x,z){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,7,8),mat(0x72553b));trunk.position.set(x,3.5,z);trunk.castShadow=true;scene.add(trunk);
+ for(let i=0;i<7;i++){let a=i*Math.PI*2/7;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.65,5,5),mat(0x315d46));leaf.position.set(x+Math.cos(a)*1.8,7.2,z+Math.sin(a)*1.8);leaf.rotation.z=Math.cos(a)*.9;leaf.rotation.x=Math.sin(a)*.9;leaf.castShadow=true;scene.add(leaf)}
+}
+for(let z=-130;z<140;z+=26){palm(-16,z);palm(16,z)}
+// Garage at east side of starting neighbourhood
+const garageX=49,garageZ=-8;
+box(25,10,18,concrete,garageX,5,garageZ);box(27,1,20,dark,garageX,10.5,garageZ);
+box(13,7,.25,dark,garageX,3.5,garageZ+9.15);
+const sign=box(12,1.2,.35,gold,garageX,8.3,garageZ+9.3);
+const signText=box(5,.4,.08,mat(0x17232b),garageX,8.3,garageZ+9.52);
+for(let i=0;i<3;i++){box(.16,7,.3,mat(0x84949b),garageX-5+i*5,3.5,garageZ+9.35)}
+// letter marker and garage beacon
+const letterPos=new THREE.Vector3(4,0,-5);
+const letterMesh=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.8),new THREE.MeshStandardMaterial({color:0xf2dfad,emissive:0x604019,emissiveIntensity:.4}));letterMesh.position.set(letterPos.x,.7,letterPos.z);letterMesh.rotation.y=.5;letterMesh.castShadow=true;scene.add(letterMesh);
+const ringMat=new THREE.MeshBasicMaterial({color:0x65e1d1});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2,.12,8,40),ringMat);ring.rotation.x=Math.PI/2;ring.position.set(letterPos.x,.2,letterPos.z);scene.add(ring);
+const beacon=new THREE.Mesh(new THREE.TorusGeometry(4,.14,8,48),ringMat);beacon.rotation.x=Math.PI/2;beacon.position.set(garageX,.25,garageZ);scene.add(beacon);
+// Adrian stylized but detailed player model
+const player=new THREE.Group();scene.add(player);
+const skin=mat(0xb9825d),jacket=mat(0x24394c),pants=mat(0x18212b),shoe=mat(0x111820),hair=mat(0x17191b);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,5,10),jacket);torso.position.y=1.55;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),skin);head.position.y=2.55;head.castShadow=true;player.add(head);
+const haircap=new THREE.Mesh(new THREE.SphereGeometry(.44,16,10,0,Math.PI*2,0,Math.PI/2),hair);haircap.position.y=2.68;player.add(haircap);
+const legs=[],arms=[],feet=[];
+for(let s of [-1,1]){
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.75,4,8),pants);leg.position.set(s*.25,.65,0);player.add(leg);legs.push(leg);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.65),shoe);foot.position.set(s*.25,.16,.12);player.add(foot);feet.push(foot);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.8,4,8),jacket);arm.position.set(s*.68,1.6,0);arm.rotation.z=s*.15;player.add(arm);arms.push(arm);
+}
+player.position.set(0,0,12);
+// parked cars
+function car(x,z,color,rot=0){
+ const g=new THREE.Group();g.userData.wheels=[];const body=new THREE.Mesh(new THREE.BoxGeometry(2.3,.8,4.4),mat(color,.4,.45));body.position.y=.75;body.castShadow=true;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.8,.75,2.1),glass);cabin.position.set(0,1.45,-.1);cabin.castShadow=true;g.add(cabin);
+ for(let sx of [-1,1])for(let sz of [-1,1]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.12,.42,sz*1.35);g.add(wheel);g.userData.wheels.push(wheel)}
+ g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);return g;
+}
+function wheelsSpin(vehicle,speed,dt){for(const w of vehicle.userData.wheels||[])w.rotation.x-=speed*dt*1.8;}
+const cars=[];
+cars.push(car(-12,22,0x8c3030,.2));
+cars.push(car(15,-28,0x1c536b,-.3));
+cars.push(car(70,28,0x9b9b9b,Math.PI/2));
+
+// Maya and Jack NPCs
+function npc(x,z,coat){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(coat));b.position.y=1.4;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),skin);h.position.y=2.4;g.add(h);g.position.set(x,0,z);scene.add(g);return g}
+const jack=npc(43,4,0x6b5543);
+// floating marker above Jack
+const jackRing=new THREE.Mesh(new THREE.TorusGeometry(1.2,.08,8,32),ringMat);jackRing.rotation.x=Math.PI/2;jackRing.position.set(43,3.3,4);scene.add(jackRing);
+// rain particles
+const rainCount=1300,positions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){positions[i*3]=(rand()-.5)*180;positions[i*3+1]=rand()*55+3;positions[i*3+2]=(rand()-.5)*180}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const rainPts=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc9e5f5,size:.12,transparent:true,opacity:.55}));scene.add(rainPts);
+// camera follow
+let yaw=0,keys={},stage=0,started=false,nearTarget=false,driving=false,activeCar=null,vehicleSpeed=0,inventoryOpen=false;
+const target=new THREE.Vector3();let mouseDown=false,lastX=0;
+renderer.domElement.addEventListener('pointerdown',e=>{mouseDown=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>mouseDown=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.005;lastX=e.clientX}});
+function say(who,text){document.querySelector('#speaker').textContent=who;document.querySelector('#line').textContent=text}
+const mapCanvas=document.querySelector('#mapCanvas'),mapCtx=mapCanvas.getContext('2d');
+function worldToMap(x,z){return {x:(x+210)/420*mapCanvas.width,y:(z+210)/420*mapCanvas.height}}
+function drawMiniMap(){
+ const w=mapCanvas.width,h=mapCanvas.height,c=mapCtx;c.clearRect(0,0,w,h);
+ c.fillStyle='#172a32';c.fillRect(0,0,w,h);
+ // simplified street grid matching the playable city space
+ c.strokeStyle='#53636a';c.lineWidth=9;
+ for(let v=-180;v<=180;v+=45){let p=worldToMap(v,0);c.beginPath();c.moveTo(p.x,0);c.lineTo(p.x,h);c.stroke();p=worldToMap(0,v);c.beginPath();c.moveTo(0,p.y);c.lineTo(w,p.y);c.stroke()}
+ c.strokeStyle='#87949a';c.lineWidth=2;
+ for(let v=-180;v<=180;v+=45){let p=worldToMap(v,0);c.beginPath();c.moveTo(p.x,0);c.lineTo(p.x,h);c.stroke();p=worldToMap(0,v);c.beginPath();c.moveTo(0,p.y);c.lineTo(w,p.y);c.stroke()}
+ // district blocks
+ c.fillStyle='#29404a';for(let x=-160;x<180;x+=45)for(let z=-160;z<180;z+=45){let p=worldToMap(x+7,z+7);c.fillRect(p.x,p.y,25,25)}
+ let mission=null;if(stage<=1)mission=letterPos;else if(stage===2)mission={x:garageX,z:garageZ};else if(stage===3)mission={x:43,z:4};
+ if(mission){const m=worldToMap(mission.x,mission.z),pulse=1+Math.sin(performance.now()*.006)*.18;c.beginPath();c.arc(m.x,m.y,9*pulse,0,Math.PI*2);c.fillStyle='#ffc45c33';c.fill();c.beginPath();c.arc(m.x,m.y,5,0,Math.PI*2);c.fillStyle='#ffc45c';c.fill();c.strokeStyle='#fff0c2';c.lineWidth=2;c.stroke()}
+ const p=worldToMap(player.position.x,player.position.z),angle=driving&&activeCar?activeCar.rotation.y:player.rotation.y;
+ c.save();c.translate(p.x,p.y);c.rotate(angle);c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.fillStyle='#65e1d1';c.fill();c.strokeStyle='#eaffff';c.lineWidth=2;c.stroke();c.restore();
+}
+function nearestCar(){
+ let best=null,bd=8;
+ for(const c of cars){const d=player.position.distanceTo(c.position);if(d<bd){bd=d;best=c;}}
+ return best;
+}
+function toggleVehicle(){
+ if(!started)return;
+ if(driving){
+  driving=false;player.visible=true;player.position.copy(activeCar.position);
+  player.position.x+=Math.cos(activeCar.rotation.y)*3;
+  player.position.z-=Math.sin(activeCar.rotation.y)*3;
+  vehicleSpeed=0;say('ADRIAN COLE','Back on foot.');activeCar=null;
+ }else{
+  const c=nearestCar();
+  if(c){activeCar=c;driving=true;player.visible=false;vehicleSpeed=0;say('ADRIAN COLE','Let’s take a drive.');}
+  else say('ADRIAN COLE','Move closer to a parked vehicle first.');
+ }
+}
+function interact(){
+ if(!started)return;
+ const dist=(x,z)=>Math.hypot(player.position.x-x,player.position.z-z);
+ if(stage===0&&dist(letterPos.x,letterPos.z)<5){
+  stage=1;say('ADRIAN COLE','A letter… addressed to me. Someone left it here.');document.querySelector('#mission').textContent='MISSION 01 · Read the message';
+ }else if(stage===1){
+  stage=2;say('UNKNOWN NUMBER','Welcome home, Adrian. Your father would be proud that you came back.');document.querySelector('#mission').textContent='MISSION 02 · Go to Cole Auto and speak to Jack';
+ }else if(stage===2&&dist(garageX,garageZ)<12){
+  stage=3;say('JACK MORGAN','Adrian? I thought you would never come back. Your father left something here.');document.querySelector('#mission').textContent='MISSION 03 · Ask Jack about your father';
+ }else if(stage===3&&dist(43,4)<8){
+  stage=4;say('JACK MORGAN','There is a photograph inside. Your father was meeting someone… Victor Hale. Be careful who you trust.');document.querySelector('#mission').textContent='CHAPTER 01 COMPLETE · Explore Valora City';
+ }else say('ADRIAN COLE','I should explore a little more. There may be something important nearby.');
+}
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+ keys[k]=true;
+ if(k==='e'&&!e.repeat)interact();
+ if(k==='f'&&!e.repeat)toggleVehicle();
+ if(k==='i'&&!e.repeat){inventoryOpen=!inventoryOpen;document.querySelector('#inventory').style.display=inventoryOpen?'block':'none';}
+ if(['1','2','3','4'].includes(k)&&inventoryOpen){
+  const labels={'1':'Phone selected.','2':'Garage keys selected.','3':'Evidence folder selected.','4':'Camera selected.'};
+  say('INVENTORY',labels[k]);
+ }
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+window.addEventListener('blur',()=>{keys={};});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keys={};});
+document.querySelector('#begin').onclick=()=>{started=true;document.querySelector('#start').style.display='none';say('ADRIAN COLE','Valora… I never thought I would come back.');};
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointerleave','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  let forward=((keys.w||keys.arrowup)?1:0)-((keys.s||keys.arrowdown)?1:0),side=((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0);
+  if(driving && activeCar){
+   if(forward)vehicleSpeed+=forward*dt*19;
+   else vehicleSpeed*=Math.pow(.12,dt);
+   vehicleSpeed=THREE.MathUtils.clamp(vehicleSpeed,-10,keys.shift?34:24);
+   activeCar.rotation.y-=side*dt*(vehicleSpeed>=0?1:-1)*1.55;
+   const vdir=new THREE.Vector3(Math.sin(activeCar.rotation.y),0,Math.cos(activeCar.rotation.y));
+   activeCar.position.addScaledVector(vdir,vehicleSpeed*dt);
+   activeCar.position.x=THREE.MathUtils.clamp(activeCar.position.x,-195,195);
+   activeCar.position.z=THREE.MathUtils.clamp(activeCar.position.z,-195,195);
+   player.position.copy(activeCar.position);
+  }else if(forward||side){
+   const len=Math.hypot(forward,side);forward/=len;side/=len;
+   const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   const move=dir.multiplyScalar(forward).add(right.multiplyScalar(side));
+   player.position.addScaledVector(move,dt*10);player.rotation.y=Math.atan2(move.x,move.z);
+  }
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-195,195);player.position.z=THREE.MathUtils.clamp(player.position.z,-195,195);
+  const distLetter=Math.hypot(player.position.x-letterPos.x,player.position.z-letterPos.z),distGarage=Math.hypot(player.position.x-garageX,player.position.z-garageZ),distJack=Math.hypot(player.position.x-43,player.position.z-4);
+  nearTarget=!driving&&((stage===0&&distLetter<5)||(stage===2&&distGarage<12)||(stage===3&&distJack<8));
+  const closeCar=!driving&&!!nearestCar();
+  document.querySelector('#hint').style.display=(nearTarget||closeCar||driving)?'block':'none';
+  document.querySelector('#hint').textContent=driving?'Press F to exit vehicle':(closeCar?'Press F to enter vehicle':(nearTarget?'Press E to interact':''));
+  drawMiniMap();
+  const t=performance.now()*.001;
+  const moving=!driving&&(Math.abs(forward)+Math.abs(side)>0.01);
+  const walkPhase=t*11;
+  if(moving){
+   legs.forEach((limb,i)=>limb.rotation.x=Math.sin(walkPhase+i*Math.PI)*.62);
+   arms.forEach((limb,i)=>limb.rotation.x=-Math.sin(walkPhase+i*Math.PI)*.48);
+   feet.forEach((foot,i)=>foot.position.y=.16+Math.max(0,Math.sin(walkPhase+i*Math.PI))*.12);
+   torso.position.y=1.55+Math.abs(Math.sin(walkPhase*2))*.045;
+  }else{
+   legs.forEach(limb=>limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,10,dt));
+   arms.forEach(limb=>limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,0,10,dt));
+   feet.forEach(foot=>foot.position.y=THREE.MathUtils.damp(foot.position.y,.16,10,dt));
+   torso.position.y=THREE.MathUtils.damp(torso.position.y,1.55,10,dt);
+  }
+  if(driving&&activeCar){
+   wheelsSpin(activeCar,vehicleSpeed,dt);
+  }
+  ring.position.y=.2+Math.sin(t*2)*.15;beacon.position.y=.25+Math.sin(t*2)*.15;jackRing.position.y=3.3+Math.sin(t*2)*.15;
+  // smooth third-person camera
+  const camYaw=driving&&activeCar?activeCar.rotation.y:yaw;const behind=new THREE.Vector3(-Math.sin(camYaw)*11,7,-Math.cos(camYaw)*11);
+  target.copy(player.position).add(new THREE.Vector3(0,driving?1.8:1.4,0));
+  const desired=target.clone().add(behind);camera.position.lerp(desired,.09);camera.lookAt(target.clone().add(new THREE.Vector3(0,.3,0)));
+  // rain drift
+  const arr=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){arr[i*3+1]-=dt*25;arr[i*3]-=dt*3;if(arr[i*3+1]<0){arr[i*3+1]=50;arr[i*3]=(rand()-.5)*180}}rainGeo.attributes.position.needsUpdate=true;
+ }
+ renderer.render(scene,camera);
+}
+camera.position.set(0,8,24);camera.lookAt(0,0,0);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+</script>
+</body>
+</html>
